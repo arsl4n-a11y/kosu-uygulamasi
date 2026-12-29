@@ -36,6 +36,7 @@ class StreakCalendar extends StatelessWidget {
         Card(child: ListTile(leading: const Text('⚡'), title: Text(context.t('stepToday')))),
       GridView.count(
         crossAxisCount: 7,
+        childAspectRatio: 1.15,
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         children: [
@@ -52,7 +53,8 @@ class StreakCalendar extends StatelessWidget {
                 margin: EdgeInsets.only(top: 6, bottom: 6, left: left ? 0 : 4, right: right ? 0 : 4),
                 decoration: on
                     ? BoxDecoration(
-                        gradient: LinearGradient(colors: [color.withOpacity(0.65), color.withOpacity(0.3)]),
+                        gradient: LinearGradient(colors: [color.withOpacity(0.75), Colors.amber.withOpacity(0.55)]),
+                        boxShadow: [BoxShadow(color: color.withOpacity(0.45), blurRadius: 8)],
                         borderRadius: BorderRadius.horizontal(
                           left: Radius.circular(left ? 0 : 20),
                           right: Radius.circular(right ? 0 : 20),

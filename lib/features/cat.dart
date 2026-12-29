@@ -19,8 +19,8 @@ class CatPainter extends CustomPainter {
     }
     box(13, 14, 4, 4, white); // chest
     box(13, 4, 9, 9, fur);
-    box(13, 2, 2, 2, fur); box(20, 2, 2, 2, fur); // ears
-    box(14, 3, 1, 1, const Color(0xFFFF8FB0)); box(20, 3, 1, 1, const Color(0xFFFF8FB0));
+    box(13, 2 + f, 2, 2, fur); box(20, 2 + f, 2, 2, fur); // ears
+    box(14, 3 + f, 1, 1, const Color(0xFFFF8FB0)); box(20, 3 + f, 1, 1, const Color(0xFFFF8FB0));
     box(17, 4, 1, 3, stripe); box(15, 4, 1, 2, stripe); box(19, 4, 1, 2, stripe);
     box(15, 7, 2, 2, const Color(0xFF3DDC84)); box(19, 7, 2, 2, const Color(0xFF3DDC84)); // eyes
     box(16, 7, 1, 2, dark); box(19, 7, 1, 2, dark);

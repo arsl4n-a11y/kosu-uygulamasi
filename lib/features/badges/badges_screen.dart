@@ -4,7 +4,7 @@ import '../../core/l10n/strings.dart';
 import 'gallery_screen.dart';
 import 'milestones.dart';
 
-const kindness = {'cat': '🐾', 'bird': '🕊️', 'tree': '🌱', 'smile': '😄'};
+const kindness = {'cat': '🐾', 'bird': '🕊️', 'tree': '🌱', 'smile': '😄', 'clean': '♻️', 'help': '🤝', 'bridge': '💞', 'explore': '🧭'};
 const secrets = {'dawn': '🌅', 'owl': '🌙', 'fairy': '💧', 'worn': '👟'};
 
 Color frame(num n) => n >= 50 ? const Color(0xFF7DF9FF)

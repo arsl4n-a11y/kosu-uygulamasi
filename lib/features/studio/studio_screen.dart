@@ -40,6 +40,7 @@ class _StudioScreenState extends State<StudioScreen> {
   AppPalette _color = AppPalette.emerald;
 
   String? _photo;
+  final _stickers = <String>{};
   Color _text = Colors.white;
 
   Future<void> _pick(ImageSource source) async {
@@ -67,6 +68,8 @@ class _StudioScreenState extends State<StudioScreen> {
     final km = runs.fold(0.0, (a, r) => a + r.meters) / 1000;
     final time = Duration(seconds: runs.fold(0, (a, r) => a + r.seconds));
     final joy = store.joy(now);
+    final shown = run ?? (runs.isEmpty ? null : runs.reduce((a, b) => a.date.isAfter(b.date) ? a : b));
+    final earned = [for (final e in kindness.entries) if ((store.badges[e.key] ?? 0) > 0) e];
     final big = TextStyle(fontSize: 64, fontWeight: FontWeight.w900, color: _text);
     final small = TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: _text);
     return Scaffold(
@@ -95,18 +98,23 @@ class _StudioScreenState extends State<StudioScreen> {
                       child: Column(children: [
                         Text(context.t('app'), style: small),
                         Expanded(
-                          child: run != null && !_anonymous
-                              ? CustomPaint(size: Size.infinite, painter: RoutePainter(trimRoute(run.route), _color.primary))
-                              : const Center(child: Text('🏃', style: TextStyle(fontSize: 120))),
+                          child: shown != null && !_anonymous
+                              ? CustomPaint(size: Size.infinite, painter: RoutePainter(trimRoute(shown.route), _color.primary))
+                              : const SizedBox.expand(),
                         ),
                         FittedBox(child: Text('${km.toStringAsFixed(2)} km', style: big)),
                         Text(time.toString().split('.').first, style: small),
                         const SizedBox(height: 12),
                         Text('${context.t('joy')}: $joy %', style: small),
-                        Text([
-                          for (final e in kindness.entries)
-                            if ((store.badges[e.key] ?? 0) > 0) '${e.value}x${store.badges[e.key]}',
-                        ].join('  '), style: small),
+                        Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
+                          for (final e in earned)
+                            if (_stickers.contains(e.key))
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+                                child: Text('${e.value} ${store.badges[e.key]}', style: const TextStyle(fontSize: 18, color: Colors.black)),
+                              ),
+                        ]),
                         const SizedBox(height: 12),
                         Text(context.t('cheer${min(2, joy ~/ 34)}'), textAlign: TextAlign.center, style: small),
                       ]),
@@ -122,6 +130,14 @@ class _StudioScreenState extends State<StudioScreen> {
             IconButton(icon: const Icon(Icons.camera_alt), onPressed: () => _pick(ImageSource.camera)),
             for (final c in [Colors.white, Colors.black, _color.primary])
               IconButton(icon: Icon(Icons.format_color_text, color: c), onPressed: () => setState(() => _text = c)),
+          ]),
+          Wrap(spacing: 6, children: [
+            for (final e in earned)
+              FilterChip(
+                label: Text(e.value),
+                selected: _stickers.contains(e.key),
+                onSelected: (on) => setState(() => on ? _stickers.add(e.key) : _stickers.remove(e.key)),
+              ),
           ]),
           SwitchListTile(
             title: Text(context.t('anon')),

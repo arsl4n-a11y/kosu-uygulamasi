@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 class StatCard extends StatelessWidget {
-  const StatCard(this.icon, this.label, this.value, this.color, {super.key, this.size = 24});
+  const StatCard(this.icon, this.label, this.value, this.color, {super.key, this.size = 20});
   final IconData icon;
   final String label, value;
   final Color color;
@@ -13,8 +13,8 @@ class StatCard extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final base = dark ? const Color(0xFF1E293B) : Colors.white;
     return Container(
-      margin: const EdgeInsets.all(5),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.all(3),
+      padding: const EdgeInsets.all(8),
       width: double.infinity,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(style == 2 ? 0 : 22),

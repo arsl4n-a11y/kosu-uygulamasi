@@ -11,7 +11,6 @@ import 'package:latlong2/latlong.dart';
 import '../../core/audio/sound_synth.dart';
 import '../../core/audio/voice_coach.dart';
 import '../../core/data/store.dart';
-import '../report/report_screen.dart';
 import '../badges/badges_screen.dart';
 import '../studio/studio_screen.dart';
 import '../../core/theme/stat_card.dart';
@@ -209,7 +208,15 @@ class _HomeScreenState extends State<HomeScreen> {
     final pace = km < 0.05 ? 0 : (t.moving.inSeconds / km).round();
     final from = t.current ?? _here, home = t.start;
     return Scaffold(
-      appBar: AppBar(title: Text(context.t('app'))),
+      appBar: AppBar(title: Text(context.t('app')), actions: [
+        ListenableBuilder(
+          listenable: widget.store,
+          builder: (_, __) => Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: Chip(visualDensity: VisualDensity.compact, shape: const StadiumBorder(), label: Text('⚡ ${streak(widget.store.runs, DateTime.now())}')),
+          ),
+        ),
+      ]),
       body: SafeArea(
         child: Stack(children: [
           Column(children: [
@@ -225,8 +232,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                 ]),
               ),
-            if (!t.active)
-              ListenableBuilder(listenable: widget.store, builder: (_, __) => WeekDots(widget.store)),
             Expanded(
               child: Stack(children: [
                 FlutterMap(

@@ -69,14 +69,30 @@ class _GalleryScreenState extends State<GalleryScreen> {
         body: FutureBuilder<List<File>>(
           future: _photos(),
           builder: (context, snap) => GridView.count(
-            crossAxisCount: 3,
-            mainAxisSpacing: 4,
-            crossAxisSpacing: 4,
+            padding: const EdgeInsets.all(10),
+            crossAxisCount: 2,
+            childAspectRatio: 0.72,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
             children: [
               for (final f in snap.data ?? <File>[])
                 GestureDetector(
                   onTap: () => _open(context, f),
-                  child: Image.file(f, fit: BoxFit.cover, cacheWidth: 400),
+                  child: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+                    child: Column(children: [
+                      Expanded(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: Image.file(f, width: double.infinity, fit: BoxFit.cover, cacheWidth: 500),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(_caption(context, f), maxLines: 3, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+                          style: const TextStyle(fontSize: 12, color: Colors.black87)),
+                    ]),
+                  ),
                 ),
             ],
           ),

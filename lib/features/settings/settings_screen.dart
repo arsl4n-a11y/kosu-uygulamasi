@@ -22,17 +22,30 @@ class SettingsScreen extends StatelessWidget {
             final gold = (store.badges['coffee'] ?? 0) > 0;
             return ListView(padding: const EdgeInsets.all(16), children: [
               // TEST MODE: replace with in_app_purchase before release
-              FilledButton(
-                onPressed: () async {
-                  if (!gold) await store.addBadge('coffee');
-                  await settings.setPalette(AppPalette.gold);
-                },
-                child: Text('☕ ${context.t('coffee')} (TEST)'),
+              Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(24),
+                  gradient: const LinearGradient(colors: [Color(0xFFFFC94D), Color(0xFFE07B12)]),
+                ),
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.all(16),
+                    leading: const Text('☕', style: TextStyle(fontSize: 36)),
+                    title: Text('${context.t('coffee')} (TEST)', style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w900)),
+                    trailing: Icon(gold ? Icons.favorite : Icons.chevron_right, color: Colors.black),
+                    onTap: () async {
+                      if (!gold) await store.addBadge('coffee');
+                      await settings.setPalette(AppPalette.gold);
+                    },
+                  ),
+                ),
               ),
+              const SizedBox(height: 12),
               Wrap(alignment: WrapAlignment.center, children: [
                 for (final p in AppPalette.values)
                   IconButton(
-                    iconSize: 46,
+                    iconSize: 34,
                     icon: Icon(settings.palette == p ? Icons.check_circle : Icons.circle, color: p.primary),
                     onPressed: () => settings.setPalette(p),
                   ),
