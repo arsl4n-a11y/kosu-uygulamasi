@@ -57,6 +57,18 @@ class SettingsScreen extends StatelessWidget {
                     onSelected: (_) => settings.setLanguage(e.key),
                   ),
               ]),
+              Text('🎯 💧 ${(store.waterGoal / 1000).toStringAsFixed(1)} L'),
+              Slider(
+                min: 1500, max: 5000, divisions: 35,
+                value: store.waterGoal.toDouble(),
+                onChanged: (v) => store.setGoals(v.round(), store.weekGoalKm),
+              ),
+              Text('🎯 🏃 ${store.weekGoalKm} km'),
+              Slider(
+                min: 5, max: 100, divisions: 95,
+                value: store.weekGoalKm.toDouble(),
+                onChanged: (v) => store.setGoals(store.waterGoal, v.round()),
+              ),
               const Divider(height: 32),
               Wrap(spacing: 8, children: [
                 for (final e in {'drop': _synth.waterDrop, 'badge': _synth.badge, 'shutter': _synth.shutter}.entries)

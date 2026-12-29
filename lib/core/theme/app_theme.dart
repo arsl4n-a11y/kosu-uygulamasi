@@ -30,6 +30,18 @@ ThemeData buildTheme(AppPalette p, {bool sun = false, int style = 0}) {
   return ThemeData(useMaterial3: true, colorScheme: scheme, fontFamily: style == 2 ? 'monospace' : null);
 }
 
+/// Makes nav pill, tonal buttons and the like follow the accent colour.
+ThemeData syncAccent(ThemeData t) {
+  final c = t.colorScheme;
+  return t.copyWith(
+    colorScheme: c.copyWith(
+      secondary: c.primary,
+      secondaryContainer: c.primary.withOpacity(0.28),
+      onSecondaryContainer: c.onSurface,
+    ),
+  );
+}
+
 /// Route line colour by speed (km/h), used by the map module.
 Color paceColor(double kmh) {
   if (kmh < 6) return const Color(0xFF2979FF);

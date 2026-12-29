@@ -37,7 +37,7 @@ class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
           body: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             AnimatedBuilder(
               animation: _anim,
-              builder: (_, __) => CustomPaint(size: const Size(double.infinity, 100), painter: _Cat(_anim.value)),
+              builder: (_, __) => CustomPaint(size: const Size(double.infinity, 100), painter: _Cat(_anim.value, Theme.of(context).colorScheme.primary)),
             ),
             const SizedBox(height: 24),
             Text(context.t('app'), style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: Colors.white)),
@@ -46,8 +46,9 @@ class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
 }
 
 class _Cat extends CustomPainter {
-  _Cat(this.t);
+  _Cat(this.t, this.color);
   final double t;
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -59,7 +60,7 @@ class _Cat extends CustomPainter {
       for (var c = 0; c < rows[r].length; c++) {
         if (rows[r][c] == '.') continue;
         canvas.drawRect(Rect.fromLTWH(x + c * px, r * px + frame * 3, px, px),
-            Paint()..color = rows[r][c] == 'o' ? navy : const Color(0xFF00F5D4));
+            Paint()..color = rows[r][c] == 'o' ? navy : color);
       }
     }
   }

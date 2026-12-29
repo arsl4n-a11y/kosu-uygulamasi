@@ -5,9 +5,13 @@ import 'package:path_provider/path_provider.dart';
 import '../../core/l10n/strings.dart';
 import 'badges_screen.dart';
 
-class GalleryScreen extends StatelessWidget {
+class GalleryScreen extends StatefulWidget {
   const GalleryScreen({super.key});
+  @override
+  State<GalleryScreen> createState() => _GalleryScreenState();
+}
 
+class _GalleryScreenState extends State<GalleryScreen> {
   Future<List<File>> _photos() async {
     final dir = await getApplicationDocumentsDirectory();
     final files = dir.listSync().whereType<File>().where((f) => f.uri.pathSegments.last.startsWith('kind_')).toList();
@@ -31,6 +35,15 @@ class GalleryScreen extends StatelessWidget {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Flexible(child: InteractiveViewer(child: Image.file(f))),
             Text(_caption(context, f), textAlign: TextAlign.center),
+            TextButton.icon(
+              icon: const Icon(Icons.delete, color: Colors.red),
+              label: Text(MaterialLocalizations.of(context).deleteButtonTooltip),
+              onPressed: () async {
+                await f.delete();
+                if (c.mounted) Navigator.pop(c);
+                if (mounted) setState(() {});
+              },
+            ),
             TextButton.icon(
               icon: const Icon(Icons.download),
               label: Text(context.t('saveGallery')),

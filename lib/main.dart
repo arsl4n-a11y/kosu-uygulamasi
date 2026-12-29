@@ -45,7 +45,7 @@ Future<void> main() async {
     listenable: settings,
     builder: (_, __) => MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(settings.palette, sun: settings.sun, style: StatCard.style = settings.style),
+      theme: syncAccent(buildTheme(settings.palette, sun: settings.sun, style: StatCard.style = settings.style)),
       locale: settings.language.isEmpty ? null : Locale(settings.language),
       supportedLocales: supportedLocales,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

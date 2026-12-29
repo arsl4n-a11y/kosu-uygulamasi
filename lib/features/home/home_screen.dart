@@ -137,19 +137,34 @@ class _HomeScreenState extends State<HomeScreen> {
     final path = '${dir.path}/kind_$stamp.jpg';
     await photo.saveTo(path);
     if (!mounted) return;
-    final id = await showDialog<String>(
+    final id = await showModalBottomSheet<String>(
       context: context,
-      builder: (c) => SimpleDialog(title: Text(context.t('ask')), children: [
-        for (final e in kindness.entries)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            child: FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: Colors.primaries[e.key.length * 3], foregroundColor: Colors.white),
-              onPressed: () => Navigator.pop(c, e.key),
-              child: Text('${e.value} ${context.t(e.key)}'),
+      isScrollControlled: true,
+      backgroundColor: navy.withOpacity(0.96),
+      builder: (c) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: Image.file(File(path), height: 140, width: 140, fit: BoxFit.cover),
             ),
-          ),
-      ]),
+            const SizedBox(height: 10),
+            Text(context.t('ask'), style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
+            for (final e in kindness.entries)
+              Card(
+                color: Colors.white10,
+                child: ListTile(
+                  leading: Text(e.value, style: const TextStyle(fontSize: 30)),
+                  title: Text(context.t('n_${e.key}'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                  subtitle: Text(context.t(e.key), style: const TextStyle(color: Colors.white70)),
+                  trailing: const Text('+1 💚', style: TextStyle(color: Colors.white)),
+                  onTap: () => Navigator.pop(c, e.key),
+                ),
+              ),
+          ]),
+        ),
+      ),
     );
     if (id == null) return;
     await File(path).rename('${dir.path}/kind_${id}_$stamp.jpg');
@@ -272,6 +287,14 @@ class _HomeScreenState extends State<HomeScreen> {
               padding: const EdgeInsets.all(14),
               color: colors.surface,
               child: Column(children: [
+                if (t.active && t.vehicle)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    color: Colors.red,
+                    child: Text('⚠️ ${context.t('vehicle')}', textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
+                  ),
                 if (t.autoPaused) Text(context.t('autoPaused'), style: TextStyle(color: colors.primary)),
                 StatCard(Icons.route, context.t('distance'), '${km.toStringAsFixed(2)} km', colors.primary, size: 44),
                 Row(children: [

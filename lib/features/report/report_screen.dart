@@ -100,6 +100,28 @@ class ReportScreen extends StatelessWidget {
     if (ok == true && name.trim().isNotEmpty) await store.addShoe(name.trim(), target > 0 ? target : 600);
   }
 
+  Future<void> _customWater(BuildContext context) async {
+    var text = '';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        content: TextField(
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(suffixText: 'ml'),
+          onChanged: (v) => text = v,
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(c, true), child: Text(context.t('save')))],
+      ),
+    );
+    final ml = int.tryParse(text) ?? 0;
+    // one drink is limited to 1.5 L
+    if (ok == true && ml > 0) {
+      _synth.waterDrop();
+      await store.addWater(ml.clamp(1, 1500).toInt());
+    }
+  }
+
   void _openRoute(BuildContext context, Run r) {
     if (r.route.isEmpty) return;
     Navigator.push(context, MaterialPageRoute<void>(builder: (_) => Scaffold(
@@ -178,14 +200,21 @@ class ReportScreen extends StatelessWidget {
                         store.addWater(e.key);
                       },
                     ),
+                  ActionChip(label: const Text('✏️ + ml'), onPressed: () => _customWater(context)),
+                  if (store.canUndo)
+                    ActionChip(label: Text('↩️ ${store.lastMl} ml'), onPressed: store.undoWater),
                 ]),
+                Text('💧 ${store.waterToday} / ${store.waterGoal} ml', textAlign: TextAlign.center),
+                LinearProgressIndicator(value: (store.waterToday / store.waterGoal).clamp(0.0, 1.0), minHeight: 10),
+                Text('🎯 ${km.toStringAsFixed(1)} / ${store.weekGoalKm} km', textAlign: TextAlign.center),
+                LinearProgressIndicator(value: (km / store.weekGoalKm).clamp(0.0, 1.0), minHeight: 10),
                 for (final shoe in store.shoes)
                   Card(
                     child: ListTile(
                       leading: Icon(shoe.name == store.activeShoe ? Icons.check_circle : Icons.circle_outlined, color: color),
                       title: Text('👟 ${shoe.name}  ${(shoe.health * 100).round()} %'),
                       subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        LinearProgressIndicator(value: shoe.health, minHeight: 10, color: shoe.health < 0.15 ? Colors.red : Colors.greenAccent),
+                        LinearProgressIndicator(value: shoe.health, minHeight: 10, color: shoe.health < 0.15 ? Colors.red : color),
                         if (shoe.health < 0.15) Text('⚠️ ${context.t('replace')}'),
                       ]),
                       onTap: () => store.selectShoe(shoe.name),

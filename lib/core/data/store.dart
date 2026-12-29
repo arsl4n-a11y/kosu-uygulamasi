@@ -59,6 +59,11 @@ class Store extends ChangeNotifier {
   final good = <String, int>{}; // day -> kind deeds
   final shoes = <Shoe>[];
   String activeShoe = '';
+  static const waterCap = 6000; // ml per day
+  int waterGoal = 2000, weekGoalKm = 15;
+  int _lastMl = 0;
+  String _lastDay = '';
+  DateTime _lastAt = DateTime(2000);
   File? _file;
   Future<void> _queue = Future.value();
 
@@ -70,7 +75,7 @@ class Store extends ChangeNotifier {
         .fold(0, (a, e) => a + e.value);
     final km = runs.where((r) => !r.date.isBefore(monday)).fold(0.0, (a, r) => a + r.meters) / 1000;
     double part(double v) => v.clamp(0.0, 1.0);
-    return (part(km / 15) * 40 + part(sum(water) / (2000 * now.weekday)) * 40 + part(sum(good) / 3) * 20).round();
+    return (part(km / weekGoalKm) * 40 + part(sum(water) / (waterGoal * now.weekday)) * 40 + part(sum(good) / 3) * 20).round();
   }
 
   void _award(String id) => badges[id] = (badges[id] ?? 0) + 1;
@@ -92,6 +97,7 @@ class Store extends ChangeNotifier {
         'water': water,
         'badges': badges,
         'good': good,
+        'goals': [waterGoal, weekGoalKm],
         'shoes': [for (final s in shoes) {'name': s.name, 'limit': s.limit, 'm': s.used}],
         'active': activeShoe,
       });
@@ -124,6 +130,11 @@ class Store extends ChangeNotifier {
     Map<String, int>.from(j['good'] as Map? ?? {}).forEach((k, v) {
       if (v > (good[k] ?? 0)) good[k] = v;
     });
+    final goals = j['goals'] as List?;
+    if (goals != null) {
+      waterGoal = goals[0] as int;
+      weekGoalKm = goals[1] as int;
+    }
     notifyListeners();
   }
 
@@ -139,11 +150,38 @@ class Store extends ChangeNotifier {
     return save();
   }
 
+  int get waterToday => water[dayOf(DateTime.now()).toIso8601String()] ?? 0;
+  bool get canUndo => _lastMl > 0 && DateTime.now().difference(_lastAt).inMinutes < 5;
+  int get lastMl => _lastMl;
+
   Future<void> addWater(int ml) {
     final k = dayOf(DateTime.now()).toIso8601String();
     final before = water[k] ?? 0;
-    water[k] = before + ml;
-    if (before < 2000 && before + ml >= 2000) _award('fairy');
+    final added = ml.clamp(0, (waterCap - before).clamp(0, waterCap)).toInt();
+    if (added == 0) return Future.value();
+    water[k] = before + added;
+    if (before < waterGoal && before + added >= waterGoal) _award('fairy');
+    _lastMl = added;
+    _lastDay = k;
+    _lastAt = DateTime.now();
+    return save();
+  }
+
+  Future<void> undoWater() {
+    if (!canUndo) return Future.value();
+    final before = water[_lastDay] ?? 0;
+    water[_lastDay] = before - _lastMl;
+    // take the badge back if this log was what reached the goal
+    if (before >= waterGoal && before - _lastMl < waterGoal && (badges['fairy'] ?? 0) > 0) {
+      badges['fairy'] = badges['fairy']! - 1;
+    }
+    _lastMl = 0;
+    return save();
+  }
+
+  Future<void> setGoals(int ml, int km) {
+    waterGoal = ml;
+    weekGoalKm = km;
     return save();
   }
 
