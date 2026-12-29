@@ -12,7 +12,7 @@ import '../../core/audio/sound_synth.dart';
 import '../../core/audio/voice_coach.dart';
 import '../../core/data/store.dart';
 import '../badges/badges_screen.dart';
-import '../studio/studio_screen.dart';
+import '../tracking/summary_screen.dart';
 import '../../core/theme/stat_card.dart';
 import '../../core/l10n/strings.dart';
 import '../../core/theme/app_theme.dart';
@@ -184,7 +184,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _voice.say(_lang, 'stretch');
     // a badge dialog is open: it has its own share button
     if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
-    await Navigator.push(context, MaterialPageRoute<void>(builder: (_) => StudioScreen(widget.store, run: run)));
+    await Navigator.push(context, MaterialPageRoute<void>(builder: (_) => SummaryScreen(widget.store, run)));
   }
 
   Widget _button(IconData icon, String key, VoidCallback onTap) => Expanded(

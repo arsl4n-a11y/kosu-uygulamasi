@@ -13,15 +13,19 @@ class Run {
   final int seconds;
   final double meters;
   final List<List<double>> route;
+  String title = '';
+  int mood = -1;
 
   bool get hard => meters >= 8000 || seconds >= 3000;
-  Map<String, dynamic> toJson() => {'d': date.toIso8601String(), 's': seconds, 'm': meters, 'r': route};
+  Map<String, dynamic> toJson() => {'d': date.toIso8601String(), 's': seconds, 'm': meters, 'r': route, 't': title, 'md': mood};
   factory Run.fromJson(Map<String, dynamic> j) => Run(
         DateTime.parse(j['d'] as String),
         j['s'] as int,
         (j['m'] as num).toDouble(),
         [for (final row in j['r'] as List) [for (final v in row as List) (v as num).toDouble()]],
-      );
+      )
+        ..title = j['t'] as String? ?? ''
+        ..mood = j['md'] as int? ?? -1;
 }
 
 enum DayState { ran, rest, none }
