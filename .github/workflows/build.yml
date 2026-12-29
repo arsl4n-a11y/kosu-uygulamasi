@@ -37,13 +37,16 @@ jobs:
       - name: Paketleri ekle
         run: |
           flutter pub add flutter_localizations --sdk=flutter
-          flutter pub add shared_preferences audioplayers flutter_tts
+          flutter pub add shared_preferences audioplayers flutter_tts geolocator flutter_map latlong2
 
-      - name: Sesli koc iznini ekle
+      - name: Android izinlerini ekle
         run: |
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's|<queries>|<queries>\n        <intent><action android:name="android.intent.action.TTS_SERVICE"/></intent>|' "$M"
           grep -q TTS_SERVICE "$M"
+          for P in INTERNET ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION FOREGROUND_SERVICE FOREGROUND_SERVICE_LOCATION WAKE_LOCK POST_NOTIFICATIONS; do
+            sed -i "s|<application|<uses-permission android:name=\"android.permission.$P\"/>\n    <application|" "$M"
+          done
 
       - name: Testler
         run: flutter test
