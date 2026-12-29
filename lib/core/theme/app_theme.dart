@@ -1,27 +1,22 @@
 import 'package:flutter/material.dart';
 
-enum AppPalette {
-  emerald(Color(0xFF00896F), Color(0xFF12C2C9), Brightness.light),
-  neon(Color(0xFF8B2CF5), Color(0xFFFF3DAE), Brightness.dark),
-  cobalt(Color(0xFF1746C9), Color(0xFF8FD8FF), Brightness.light),
-  gold(Color(0xFF8A6500), Color(0xFFFFD45C), Brightness.dark); // supporters only
+const navy = Color(0xFF070B1F);
+const navyCard = Color(0xFF121A3A);
 
-  const AppPalette(this.primary, this.accent, this.brightness);
-  final Color primary, accent;
-  final Brightness brightness;
+enum AppPalette {
+  emerald(Color(0xFF2CF5C8)),
+  neon(Color(0xFFFF4FD8)),
+  cobalt(Color(0xFF52C7FF)),
+  gold(Color(0xFFFFD45C)); // supporters only
+
+  const AppPalette(this.primary);
+  final Color primary;
 }
 
 ThemeData buildTheme(AppPalette p, {bool sun = false}) {
-  var scheme = ColorScheme.fromSeed(
-    seedColor: p.primary,
-    brightness: sun ? Brightness.light : p.brightness,
-  ).copyWith(secondary: p.accent);
-  if (sun) {
-    scheme = scheme.copyWith(
-      surface: Colors.white, onSurface: Colors.black,
-      primary: Colors.black, onPrimary: Colors.white,
-    );
-  }
+  final scheme = sun
+      ? const ColorScheme.light(primary: Colors.black, surface: Colors.white)
+      : ColorScheme.dark(primary: p.primary, onPrimary: navy, surface: navy);
   return ThemeData(useMaterial3: true, colorScheme: scheme);
 }
 

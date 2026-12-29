@@ -11,7 +11,13 @@ class Settings extends ChangeNotifier {
 
   AppPalette get palette => AppPalette.values.byName(_prefs.getString('palette') ?? 'emerald');
   bool get sun => _prefs.getBool('sun') ?? false;
-  String get language => _prefs.getString('language') ?? ''; // '' = follow phone
+  bool get countdown => _prefs.getBool('countdown') ?? true;
+  // '' = follow phone; also covers a saved language that was removed
+  String get language {
+    final v = _prefs.getString('language') ?? '';
+    return languageNames.containsKey(v) ? v : '';
+  }
+  Future<void> setCountdown(bool v) => _save(_prefs.setBool('countdown', v));
 
   Future<void> setPalette(AppPalette v) => _save(_prefs.setString('palette', v.name));
   Future<void> setSun(bool v) => _save(_prefs.setBool('sun', v));

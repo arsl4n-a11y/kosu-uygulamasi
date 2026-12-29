@@ -21,8 +21,14 @@ class SoundSynth {
 
   List<double> _silence(double sec) => List.filled((sec * _rate).round(), 0);
 
-  List<double> _click() => List.generate((0.04 * _rate).round(),
-      (i) => (_random.nextDouble() * 2 - 1) * exp(-i / 150) * 0.7);
+  /// Low-pass filtered noise burst.
+  List<double> _noise(double sec, double gain, double tau) {
+    var last = 0.0;
+    return List.generate((sec * _rate).round(), (i) {
+      last += 0.6 * ((_random.nextDouble() * 2 - 1) - last);
+      return last * gain * exp(-i / (tau * 3));
+    });
+  }
 
   /// Three short beeps one second apart, then a long "go".
   Future<void> countdown() => _play([
@@ -39,7 +45,13 @@ class SoundSynth {
         ..._tone(1046.5, 1046.5, 0.6),
       ]);
 
-  Future<void> shutter() => _play([..._click(), ..._silence(0.07), ..._click()]);
+  // mirror slap, motor whirr, shutter close
+  Future<void> shutter() => _play([
+        ..._noise(0.025, 0.9, 60), ..._tone(180, 90, 0.04), ..._noise(0.07, 0.15, 800),
+        ..._noise(0.035, 0.7, 90), ..._tone(140, 70, 0.05),
+      ]);
+
+  Future<void> chime() => _play([..._tone(784, 784, 0.12), ..._tone(1175, 1175, 0.3)]);
 
   Future<void> _play(List<double> samples) async {
     await _player.stop();
