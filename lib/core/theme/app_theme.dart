@@ -7,7 +7,11 @@ enum AppPalette {
   emerald(Color(0xFF00F5D4)),
   neon(Color(0xFF8B5CF6)),
   cobalt(Color(0xFF52C7FF)),
-  gold(Color(0xFFFFD45C)); // supporters only
+  gold(Color(0xFFFFD45C)),
+  coral(Color(0xFFFF8A8A)),
+  green(Color(0xFF34D399)),
+  rose(Color(0xFFFF6FB5)),
+  flame(Color(0xFFFF4D4D));
 
   const AppPalette(this.primary);
   final Color primary;

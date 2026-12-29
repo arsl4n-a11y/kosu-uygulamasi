@@ -30,7 +30,7 @@ class SettingsScreen extends StatelessWidget {
                 child: Text('☕ ${context.t('coffee')} (TEST)'),
               ),
               Wrap(alignment: WrapAlignment.center, children: [
-                for (final p in AppPalette.values.where((p) => gold || p != AppPalette.gold))
+                for (final p in AppPalette.values)
                   IconButton(
                     iconSize: 46,
                     icon: Icon(settings.palette == p ? Icons.check_circle : Icons.circle, color: p.primary),

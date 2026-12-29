@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/data/store.dart';
 import '../../core/audio/sound_synth.dart';
 import '../../core/theme/stat_card.dart';
+import '../studio/studio_screen.dart';
 import '../../core/l10n/strings.dart';
 import '../../core/theme/app_theme.dart';
 
@@ -63,16 +64,25 @@ class ReportScreen extends StatelessWidget {
   }
 
   Future<void> _newShoe(BuildContext context) async {
-    var name = '';
+    var name = '', km = '600';
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: Text(context.t('shoe')),
-        content: TextField(autofocus: true, onChanged: (v) => name = v),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(autofocus: true, decoration: InputDecoration(labelText: context.t('shoe')), onChanged: (v) => name = v),
+          TextFormField(
+            initialValue: km,
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(labelText: context.t('target')),
+            onChanged: (v) => km = v,
+          ),
+        ]),
         actions: [TextButton(onPressed: () => Navigator.pop(c, true), child: Text(context.t('save')))],
       ),
     );
-    if (ok == true && name.trim().isNotEmpty) await store.setShoe(name.trim());
+    final target = double.tryParse(km) ?? 600;
+    if (ok == true && name.trim().isNotEmpty) await store.addShoe(name.trim(), target > 0 ? target : 600);
   }
 
   void _openRoute(BuildContext context, Run r) {
@@ -116,6 +126,24 @@ class ReportScreen extends StatelessWidget {
             final color = Theme.of(context).colorScheme.primary;
             return SafeArea(
               child: ListView(padding: const EdgeInsets.all(12), children: [
+                Center(
+                  child: SizedBox(
+                    width: 150,
+                    height: 150,
+                    child: Stack(fit: StackFit.expand, children: [
+                      CircularProgressIndicator(value: store.joy(now) / 100, strokeWidth: 16, color: color, backgroundColor: Colors.white12),
+                      Center(child: Text('${store.joy(now)} %', style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900))),
+                    ]),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text('${context.t('joy')}: ${context.t('cheer${(store.joy(now) ~/ 34).clamp(0, 2)}')}', textAlign: TextAlign.center),
+                const SizedBox(height: 8),
+                FilledButton.icon(
+                  icon: const Icon(Icons.share),
+                  label: Text(context.t('share')),
+                  onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => StudioScreen(store))),
+                ),
                 WeekDots(store),
                 Row(children: [
                   Expanded(child: StatCard(Icons.route, context.t('distance'), '${km.toStringAsFixed(1)} km', color)),
@@ -126,24 +154,30 @@ class ReportScreen extends StatelessWidget {
                   Expanded(child: StatCard(Icons.water_drop, context.t('drunk'), '${(ml / 1000).toStringAsFixed(2)} L', Colors.lightBlueAccent)),
                   Expanded(child: StatCard(Icons.bolt, context.t('activeDays'), '$active / ${now.weekday}', Colors.amber)),
                 ]),
-                FilledButton.icon(
-                  icon: const Icon(Icons.water_drop),
-                  label: const Text('+ 200 ml'),
-                  onPressed: () {
-                    _synth.waterDrop();
-                    store.addWater(200);
-                  },
-                ),
-                if (store.shoeName.isNotEmpty) ...[
-                  StatCard(Icons.directions_run, store.shoeName, '${(store.shoeHealth * 100).round()} %', Colors.greenAccent),
-                  LinearProgressIndicator(
-                    value: store.shoeHealth,
-                    minHeight: 14,
-                    borderRadius: BorderRadius.circular(8),
-                    color: store.shoeHealth < 0.15 ? Colors.red : Colors.greenAccent,
+                Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
+                  for (final e in const {200: '🥛', 330: '🧴', 500: '🍶', 750: '🚰', 1000: '🫗'}.entries)
+                    ActionChip(
+                      label: Text('${e.value} ${e.key} ml'),
+                      onPressed: () {
+                        _synth.waterDrop();
+                        store.addWater(e.key);
+                      },
+                    ),
+                ]),
+                for (final shoe in store.shoes)
+                  Card(
+                    child: ListTile(
+                      leading: Icon(shoe.name == store.activeShoe ? Icons.check_circle : Icons.circle_outlined, color: color),
+                      title: Text('👟 ${shoe.name}  ${(shoe.health * 100).round()} %'),
+                      subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        LinearProgressIndicator(value: shoe.health, minHeight: 10, color: shoe.health < 0.15 ? Colors.red : Colors.greenAccent),
+                        if (shoe.health < 0.15) Text('⚠️ ${context.t('replace')}'),
+                      ]),
+                      onTap: () => store.selectShoe(shoe.name),
+                      trailing: IconButton(icon: const Icon(Icons.delete), onPressed: () => store.removeShoe(shoe)),
+                    ),
                   ),
-                  if (store.shoeHealth < 0.15) Text('⚠️ ${context.t('replace')}'),
-                ],
+                if (store.shoes.length < 5)
                 OutlinedButton.icon(
                   icon: const Icon(Icons.add),
                   label: Text(context.t('addShoe')),

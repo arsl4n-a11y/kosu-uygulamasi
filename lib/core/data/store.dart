@@ -44,17 +44,36 @@ int streak(List<Run> runs, DateTime now) {
   return count;
 }
 
+class Shoe {
+  Shoe(this.name, this.limit, [this.used = 0]);
+  final String name;
+  final double limit; // metres
+  double used;
+  double get health => (1 - used / limit).clamp(0.0, 1.0);
+}
+
 class Store extends ChangeNotifier {
   final runs = <Run>[];
   final water = <String, int>{}; // day -> ml
   final badges = <String, int>{};
-  String shoeName = '';
-  double shoeMeters = 0;
-  static const shoeLimit = 600000.0;
+  final good = <String, int>{}; // day -> kind deeds
+  final shoes = <Shoe>[];
+  String activeShoe = '';
   File? _file;
   Future<void> _queue = Future.value();
 
-  double get shoeHealth => (1 - shoeMeters / shoeLimit).clamp(0.0, 1.0);
+  /// Weekly score: 40% distance (15 km), 40% water (2 L a day), 20% three kind deeds.
+  int joy(DateTime now) {
+    final monday = daysAgo(now, now.weekday - 1);
+    int sum(Map<String, int> m) => m.entries
+        .where((e) => !DateTime.parse(e.key).isBefore(monday))
+        .fold(0, (a, e) => a + e.value);
+    final km = runs.where((r) => !r.date.isBefore(monday)).fold(0.0, (a, r) => a + r.meters) / 1000;
+    double part(double v) => v.clamp(0.0, 1.0);
+    return (part(km / 15) * 40 + part(sum(water) / (2000 * now.weekday)) * 40 + part(sum(good) / 3) * 20).round();
+  }
+
+  void _award(String id) => badges[id] = (badges[id] ?? 0) + 1;
 
   Future<void> load() async {
     final dir = await getApplicationDocumentsDirectory();
@@ -72,7 +91,9 @@ class Store extends ChangeNotifier {
         'runs': [for (final r in runs) r.toJson()],
         'water': water,
         'badges': badges,
-        'shoe': {'name': shoeName, 'm': shoeMeters},
+        'good': good,
+        'shoes': [for (final s in shoes) {'name': s.name, 'limit': s.limit, 'm': s.used}],
+        'active': activeShoe,
       });
 
   /// Adds what is missing; throws before changing anything if the text is invalid.
@@ -80,9 +101,13 @@ class Store extends ChangeNotifier {
     final j = jsonDecode(text) as Map<String, dynamic>;
     final incoming = [for (final r in j['runs'] as List) Run.fromJson(r as Map<String, dynamic>)];
     final drinks = Map<String, int>.from(j['water'] as Map);
-    final shoe = j['shoe'] as Map<String, dynamic>;
-    final name = shoe['name'] as String;
-    final used = (shoe['m'] as num).toDouble();
+    // 'shoe' is the single-shoe format of earlier backups
+    final list = (j['shoes'] as List?) ?? [if (j['shoe'] != null) j['shoe']];
+    final incomingShoes = [
+      for (final x in list.cast<Map>())
+        if ((x['name'] as String).isNotEmpty)
+          Shoe(x['name'] as String, (x['limit'] as num? ?? 600000).toDouble(), (x['m'] as num).toDouble())
+    ];
     Map<String, int>.from(j['badges'] as Map? ?? {}).forEach((k, v) {
       if (v > (badges[k] ?? 0)) badges[k] = v;
     });
@@ -92,33 +117,60 @@ class Store extends ChangeNotifier {
     drinks.forEach((k, v) {
       if (v > (water[k] ?? 0)) water[k] = v;
     });
-    if (shoeName.isEmpty) {
-      shoeName = name;
-      shoeMeters = used;
+    for (final s in incomingShoes) {
+      if (shoes.length < 5 && !shoes.any((o) => o.name == s.name)) shoes.add(s);
     }
+    if (activeShoe.isEmpty && shoes.isNotEmpty) activeShoe = j['active'] as String? ?? shoes.first.name;
+    Map<String, int>.from(j['good'] as Map? ?? {}).forEach((k, v) {
+      if (v > (good[k] ?? 0)) good[k] = v;
+    });
     notifyListeners();
   }
 
   Future<void> addRun(Run r) {
     runs.insert(0, r);
-    if (shoeName.isNotEmpty) shoeMeters += r.meters;
+    for (final s in shoes.where((s) => s.name == activeShoe)) {
+      final before = s.health;
+      s.used += r.meters;
+      if (before >= 0.15 && s.health < 0.15) _award('worn');
+    }
+    if (r.date.hour >= 4 && r.date.hour < 7) _award('dawn');
+    if (r.date.hour >= 22 || r.date.hour < 4) _award('owl');
     return save();
   }
 
   Future<void> addWater(int ml) {
     final k = dayOf(DateTime.now()).toIso8601String();
-    water[k] = (water[k] ?? 0) + ml;
+    final before = water[k] ?? 0;
+    water[k] = before + ml;
+    if (before < 2000 && before + ml >= 2000) _award('fairy');
     return save();
   }
 
   Future<void> addBadge(String id) {
-    badges[id] = (badges[id] ?? 0) + 1;
+    _award(id);
+    if (id != 'coffee') {
+      final k = dayOf(DateTime.now()).toIso8601String();
+      good[k] = (good[k] ?? 0) + 1;
+    }
     return save();
   }
 
-  Future<void> setShoe(String name) {
-    shoeName = name;
-    shoeMeters = 0;
+  Future<void> addShoe(String name, double km) {
+    if (shoes.length >= 5 || shoes.any((s) => s.name == name)) return Future.value();
+    shoes.add(Shoe(name, km * 1000));
+    activeShoe = name;
+    return save();
+  }
+
+  Future<void> selectShoe(String name) {
+    activeShoe = name;
+    return save();
+  }
+
+  Future<void> removeShoe(Shoe s) {
+    shoes.remove(s);
+    if (activeShoe == s.name) activeShoe = shoes.isEmpty ? '' : shoes.first.name;
     return save();
   }
 

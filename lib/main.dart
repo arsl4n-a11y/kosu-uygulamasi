@@ -18,6 +18,8 @@ class Settings extends ChangeNotifier {
     final v = _prefs.getString('language') ?? '';
     return languageNames.containsKey(v) ? v : '';
   }
+  int get map => _prefs.getInt('map') ?? 0;
+  Future<void> setMap(int v) => _save(_prefs.setInt('map', v));
   Future<void> setCountdown(bool v) => _save(_prefs.setBool('countdown', v));
 
   Future<void> setPalette(AppPalette v) => _save(_prefs.setString('palette', v.name));

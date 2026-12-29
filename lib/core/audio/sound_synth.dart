@@ -45,11 +45,8 @@ class SoundSynth {
         ..._tone(1046.5, 1046.5, 0.6),
       ]);
 
-  // mirror slap, motor whirr, shutter close
-  Future<void> shutter() => _play([
-        ..._noise(0.025, 0.9, 60), ..._tone(180, 90, 0.04), ..._noise(0.07, 0.15, 800),
-        ..._noise(0.035, 0.7, 90), ..._tone(140, 70, 0.05),
-      ]);
+  // one short, soft click
+  Future<void> shutter() => _play([..._noise(0.012, 0.45, 40), ..._tone(320, 220, 0.025, decay: 5)]);
 
   Future<void> chime() => _play([..._tone(784, 784, 0.12), ..._tone(1175, 1175, 0.3)]);
 

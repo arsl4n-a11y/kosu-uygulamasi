@@ -12,6 +12,7 @@ import '../../core/audio/voice_coach.dart';
 import '../../core/data/store.dart';
 import '../report/report_screen.dart';
 import '../badges/badges_screen.dart';
+import '../studio/studio_screen.dart';
 import '../../core/theme/stat_card.dart';
 import '../../core/l10n/strings.dart';
 import '../../core/theme/app_theme.dart';
@@ -156,11 +157,14 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!_tracker.active) return;
     _tracker.finish();
     if (_tracker.meters < 20) return;
-    await widget.store.addRun(Run(DateTime.now(), _tracker.moving.inSeconds, _tracker.meters, [
+    final run = Run(DateTime.now(), _tracker.moving.inSeconds, _tracker.meters, [
       for (final s in _tracker.segments)
         [s.from.latitude, s.from.longitude, s.to.latitude, s.to.longitude, s.kmh],
-    ]));
-    if (mounted) _voice.say(_lang, 'stretch');
+    ]);
+    await widget.store.addRun(run);
+    if (!mounted) return;
+    _voice.say(_lang, 'stretch');
+    await Navigator.push(context, MaterialPageRoute<void>(builder: (_) => StudioScreen(widget.store, run: run)));
   }
 
   Widget _button(IconData icon, String key, VoidCallback onTap) => Expanded(
@@ -189,6 +193,18 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Stack(children: [
           Column(children: [
             if (!t.active)
+              ListenableBuilder(
+                listenable: widget.store,
+                builder: (_, __) => Wrap(spacing: 6, children: [
+                  for (final shoe in widget.store.shoes)
+                    ChoiceChip(
+                      label: Text('👟 ${shoe.name}'),
+                      selected: shoe.name == widget.store.activeShoe,
+                      onSelected: (_) => widget.store.selectShoe(shoe.name),
+                    ),
+                ]),
+              ),
+            if (!t.active)
               ListenableBuilder(listenable: widget.store, builder: (_, __) => WeekDots(widget.store)),
             Expanded(
               child: Stack(children: [
@@ -201,26 +217,38 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   children: [
                     TileLayer(
-                      urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                      urlTemplate: widget.settings.map == 2
+                          ? 'https://tile.opentopomap.org/{z}/{x}/{y}.png'
+                          : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                       userAgentPackageName: 'com.sizinadiniz.stride_smile',
+                      tileBuilder: widget.settings.map == 0 ? darkModeTileBuilder : null,
                     ),
                     PolylineLayer(polylines: [
                       for (final s in t.segments)
-                        Polyline(points: [s.from, s.to], color: paceColor(s.kmh), strokeWidth: 6),
+                        Polyline(points: [s.from, s.to], color: colors.primary, strokeWidth: 7,
+                            borderStrokeWidth: 4, borderColor: colors.primary.withOpacity(0.35)),
                     ]),
                     MarkerLayer(markers: [
                       if (home != null) Marker(point: home, child: const Icon(Icons.home, color: Colors.black, size: 30)),
                       if (from != null) Marker(point: from, child: Icon(Icons.my_location, color: Colors.blue.shade900, size: 28)),
                     ]),
-                    const Align(
+                    Align(
                       alignment: Alignment.bottomLeft,
-                      child: Text('© OpenStreetMap contributors', style: TextStyle(fontSize: 9, color: Colors.black87)),
+                      child: Text(widget.settings.map == 2 ? '© OpenStreetMap contributors, SRTM | © OpenTopoMap (CC-BY-SA)' : '© OpenStreetMap contributors', style: TextStyle(fontSize: 9, color: Colors.black87)),
                     ),
                   ],
                 ),
                 Positioned(
                   right: 12, bottom: 12,
                   child: FloatingActionButton(onPressed: _kindness, child: const Text('🐾', style: TextStyle(fontSize: 28))),
+                ),
+                Positioned(
+                  left: 12, top: 12,
+                  child: FloatingActionButton.small(
+                    heroTag: 'map',
+                    onPressed: () => widget.settings.setMap((widget.settings.map + 1) % 3),
+                    child: const Icon(Icons.layers),
+                  ),
                 ),
                 // compass back to the start point
                 if (t.active && from != null && home != null)
