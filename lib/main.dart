@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'core/data/store.dart';
 import 'core/l10n/strings.dart';
 import 'core/theme/app_theme.dart';
 import 'features/home/home_screen.dart';
@@ -32,6 +33,8 @@ class Settings extends ChangeNotifier {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final settings = Settings(await SharedPreferences.getInstance());
+  final store = Store();
+  await store.load();
   runApp(ListenableBuilder(
     listenable: settings,
     builder: (_, __) => MaterialApp(
@@ -40,7 +43,7 @@ Future<void> main() async {
       locale: settings.language.isEmpty ? null : Locale(settings.language),
       supportedLocales: supportedLocales,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: HomeScreen(settings: settings),
+      home: HomeScreen(settings: settings, store: store),
     ),
   ));
 }

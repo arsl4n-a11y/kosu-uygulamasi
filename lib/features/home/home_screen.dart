@@ -7,13 +7,16 @@ import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import '../../core/audio/sound_synth.dart';
 import '../../core/audio/voice_coach.dart';
+import '../../core/data/store.dart';
+import '../report/report_screen.dart';
 import '../../core/l10n/strings.dart';
 import '../../core/theme/app_theme.dart';
 import '../../main.dart';
 import '../tracking/tracker.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, required this.settings});
+  const HomeScreen({super.key, required this.settings, required this.store});
+  final Store store;
   final Settings settings;
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -25,7 +28,8 @@ class _HomeScreenState extends State<HomeScreen> {
   final _tracker = Tracker();
   final _map = MapController();
   Timer? _count;
-  int _left = 0, _km = 0;
+  int _left = 0, _km = 0, _nextWater = 20;
+  DateTime _lastSlow = DateTime(2000);
   bool _mapReady = false, _vehicle = false, _starting = false;
 
   @override
@@ -50,6 +54,25 @@ class _HomeScreenState extends State<HomeScreen> {
     if (km > _km) _voice.say(_lang, 'km', n: _km = km);
     if (_tracker.vehicle && !_vehicle) _snack('vehicle');
     _vehicle = _tracker.vehicle;
+    final t = _tracker;
+    if (t.active && t.moving.inMinutes >= _nextWater) {
+      _nextWater += 20;
+      _voice.say(_lang, 'water');
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(context.t('water')),
+        action: SnackBarAction(label: context.t('drank'), onPressed: () => widget.store.addWater(150)),
+      ));
+    }
+    // sudden surge: last 5 segments well above this run's average
+    if (t.active && t.moving.inSeconds > 180 && t.segments.length > 10 &&
+        DateTime.now().difference(_lastSlow).inMinutes >= 3) {
+      final recent = t.segments.sublist(t.segments.length - 5).fold(0.0, (a, s) => a + s.kmh) / 5;
+      final average = t.meters / t.moving.inSeconds * 3.6;
+      if (recent > 9 && recent > average * 1.4) {
+        _lastSlow = DateTime.now();
+        _voice.say(_lang, 'slow');
+      }
+    }
     setState(() {});
   }
 
@@ -71,6 +94,7 @@ class _HomeScreenState extends State<HomeScreen> {
       return _snack('needGps');
     }
     _km = 0;
+    _nextWater = 20;
     if (!widget.settings.countdown) return _go();
     setState(() => _left = 3);
     _synth.countdown();
@@ -87,6 +111,17 @@ class _HomeScreenState extends State<HomeScreen> {
   void _go() {
     _starting = false;
     _tracker.begin(context.t('app'));
+  }
+
+  Future<void> _finish() async {
+    if (!_tracker.active) return;
+    _tracker.finish();
+    if (_tracker.meters < 20) return;
+    await widget.store.addRun(Run(DateTime.now(), _tracker.moving.inSeconds, _tracker.meters, [
+      for (final s in _tracker.segments)
+        [s.from.latitude, s.from.longitude, s.to.latitude, s.to.longitude, s.kmh],
+    ]));
+    if (mounted) _voice.say(_lang, 'stretch');
   }
 
   Widget _stat(String label, String value, {double size = 30}) => Column(children: [
@@ -172,11 +207,18 @@ class _HomeScreenState extends State<HomeScreen> {
     final from = t.current, home = t.start;
     return Scaffold(
       appBar: AppBar(title: Text(context.t('app')), actions: [
+        IconButton(
+          icon: const Icon(Icons.bar_chart),
+          onPressed: () => Navigator.push(context,
+              MaterialPageRoute<void>(builder: (_) => ReportScreen(widget.store))),
+        ),
         IconButton(icon: const Icon(Icons.tune), onPressed: _settings),
       ]),
       body: SafeArea(
         child: Stack(children: [
           Column(children: [
+            if (!t.active)
+              ListenableBuilder(listenable: widget.store, builder: (_, __) => WeekDots(widget.store)),
             Expanded(
               child: Stack(children: [
                 FlutterMap(
@@ -232,7 +274,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     _button(Icons.play_arrow, 'start', _start)
                   else ...[
                     _button(t.paused ? Icons.play_arrow : Icons.pause, t.paused ? 'resume' : 'pause', t.togglePause),
-                    _button(Icons.stop, 'finish', t.finish),
+                    _button(Icons.stop, 'finish', _finish),
                   ],
                 ]),
               ]),
