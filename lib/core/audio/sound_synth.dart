@@ -48,6 +48,8 @@ class SoundSynth {
   // one short, soft click
   Future<void> shutter() => _play([..._noise(0.012, 0.45, 40), ..._tone(320, 220, 0.025, decay: 5)]);
 
+  Future<void> meow() => _play([..._tone(650, 1150, 0.16, decay: 0.5), ..._tone(1100, 600, 0.4, decay: 1)]);
+
   Future<void> chime() => _play([..._tone(784, 784, 0.12), ..._tone(1175, 1175, 0.3)]);
 
   Future<void> _play(List<double> samples) async {

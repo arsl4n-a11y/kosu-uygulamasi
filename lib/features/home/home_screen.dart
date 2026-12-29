@@ -183,6 +183,8 @@ class _HomeScreenState extends State<HomeScreen> {
     await widget.store.addRun(run);
     if (!mounted) return;
     _voice.say(_lang, 'stretch');
+    // a badge dialog is open: it has its own share button
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
     await Navigator.push(context, MaterialPageRoute<void>(builder: (_) => StudioScreen(widget.store, run: run)));
   }
 

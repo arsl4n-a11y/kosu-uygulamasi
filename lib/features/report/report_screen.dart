@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/data/store.dart';
 import '../../core/audio/sound_synth.dart';
 import '../../core/theme/stat_card.dart';
+import 'calendar.dart';
 import '../studio/studio_screen.dart';
 import '../../core/l10n/strings.dart';
 import '../../core/theme/app_theme.dart';
@@ -163,7 +164,7 @@ class ReportScreen extends StatelessWidget {
             final color = Theme.of(context).colorScheme.primary;
             return SafeArea(
               child: ListView(padding: const EdgeInsets.all(12), children: [
-                WeekDots(store),
+                StreakCalendar(store),
                 Center(
                   child: SizedBox(
                     width: 150,

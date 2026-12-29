@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'badges/celebration.dart';
 import '../core/data/store.dart';
 import '../core/audio/sound_synth.dart';
 import 'badges/milestones.dart';
@@ -20,12 +22,14 @@ class Shell extends StatefulWidget {
 class _ShellState extends State<Shell> {
   int _tab = 0;
   final _synth = SoundSynth();
-  late int _count = unlocked(widget.store);
+  late Set<String> _open = _unlocked();
+
+  Set<String> _unlocked() => {for (final a in achievements(widget.store)) if (a.open) a.id};
 
   @override
   void initState() {
     super.initState();
-    _count; // remember what was already unlocked
+    _open = _unlocked(); // what was already unlocked stays quiet
     widget.store.addListener(_celebrate);
   }
 
@@ -36,12 +40,14 @@ class _ShellState extends State<Shell> {
   }
 
   void _celebrate() {
-    final now = unlocked(widget.store);
-    if (now > _count) {
-      _synth.badge();
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('🎉🏅🎉', textAlign: TextAlign.center)));
-    }
-    _count = now;
+    final now = _unlocked();
+    final fresh = now.difference(_open);
+    _open = now;
+    if (fresh.isEmpty) return;
+    HapticFeedback.heavyImpact();
+    _synth.badge();
+    final first = achievements(widget.store).firstWhere((a) => fresh.contains(a.id));
+    celebrate(context, widget.store, first, fresh.length - 1);
   }
 
   @override
