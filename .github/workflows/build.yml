@@ -32,7 +32,7 @@ jobs:
         run: |
           flutter create --org com.sizinadiniz --project-name stride_smile --platforms=android .
           rm -f test/widget_test.dart
-          printf '\nsubprojects {\n    afterEvaluate {\n        if (project.hasProperty("android")) {\n            android {\n                lint {\n                    checkReleaseBuilds false\n                    abortOnError false\n                }\n            }\n        }\n    }\n}\n' >> android/build.gradle.kts
+          printf '\nsubprojects {\n    plugins.withId("com.android.library") {\n        extensions.configure<com.android.build.gradle.LibraryExtension> {\n            lint {\n                checkReleaseBuilds = false\n                abortOnError = false\n            }\n        }\n    }\n}\n' >> android/build.gradle.kts
 
       - name: Add dependencies
         run: |
@@ -59,4 +59,3 @@ jobs:
           name: stride-smile-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
-
