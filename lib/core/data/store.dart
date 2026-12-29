@@ -47,6 +47,7 @@ int streak(List<Run> runs, DateTime now) {
 class Store extends ChangeNotifier {
   final runs = <Run>[];
   final water = <String, int>{}; // day -> ml
+  final badges = <String, int>{};
   String shoeName = '';
   double shoeMeters = 0;
   static const shoeLimit = 600000.0;
@@ -70,6 +71,7 @@ class Store extends ChangeNotifier {
   String export() => jsonEncode({
         'runs': [for (final r in runs) r.toJson()],
         'water': water,
+        'badges': badges,
         'shoe': {'name': shoeName, 'm': shoeMeters},
       });
 
@@ -81,6 +83,9 @@ class Store extends ChangeNotifier {
     final shoe = j['shoe'] as Map<String, dynamic>;
     final name = shoe['name'] as String;
     final used = (shoe['m'] as num).toDouble();
+    Map<String, int>.from(j['badges'] as Map? ?? {}).forEach((k, v) {
+      if (v > (badges[k] ?? 0)) badges[k] = v;
+    });
     final known = {for (final r in runs) r.date};
     runs.addAll(incoming.where((r) => !known.contains(r.date)));
     runs.sort((a, b) => b.date.compareTo(a.date));
@@ -103,6 +108,11 @@ class Store extends ChangeNotifier {
   Future<void> addWater(int ml) {
     final k = dayOf(DateTime.now()).toIso8601String();
     water[k] = (water[k] ?? 0) + ml;
+    return save();
+  }
+
+  Future<void> addBadge(String id) {
+    badges[id] = (badges[id] ?? 0) + 1;
     return save();
   }
 

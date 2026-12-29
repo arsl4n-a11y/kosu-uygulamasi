@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-const navy = Color(0xFF070B1F);
-const navyCard = Color(0xFF121A3A);
+const navy = Color(0xFF0F172A);
+const navyCard = Color(0xFF1E293B);
 
 enum AppPalette {
-  emerald(Color(0xFF2CF5C8)),
-  neon(Color(0xFFFF4FD8)),
+  emerald(Color(0xFF00F5D4)),
+  neon(Color(0xFF8B5CF6)),
   cobalt(Color(0xFF52C7FF)),
   gold(Color(0xFFFFD45C)); // supporters only
 

@@ -15,7 +15,7 @@ class SoundSynth {
       final x = i / n;
       phase += 2 * pi * (from * pow(to / from, x)) / _rate;
       final attack = min(1.0, i / (0.005 * _rate));
-      return sin(phase) * attack * exp(-decay * x) * (1 - x) * 0.8;
+      return sin(phase) * attack * exp(-decay * x) * (1 - x);
     });
   }
 

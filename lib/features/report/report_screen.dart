@@ -5,6 +5,8 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../core/data/store.dart';
+import '../../core/audio/sound_synth.dart';
+import '../../core/theme/stat_card.dart';
 import '../../core/l10n/strings.dart';
 import '../../core/theme/app_theme.dart';
 
@@ -40,6 +42,7 @@ class WeekDots extends StatelessWidget {
 class ReportScreen extends StatelessWidget {
   const ReportScreen(this.store, {super.key});
   final Store store;
+  static final _synth = SoundSynth();
 
   Future<void> _export() => SharePlus.instance.share(ShareParams(
         files: [XFile.fromData(utf8.encode(store.export()), mimeType: 'application/json')],
@@ -110,25 +113,41 @@ class ReportScreen extends StatelessWidget {
                 .where((e) => !DateTime.parse(e.key).isBefore(monday))
                 .fold(0, (a, e) => a + e.value);
             final active = week.map((r) => dayOf(r.date)).toSet().length;
-            Widget row(String key, String value) =>
-                ListTile(title: Text(context.t(key)), trailing: Text(value, style: const TextStyle(fontSize: 20)));
+            final color = Theme.of(context).colorScheme.primary;
             return SafeArea(
               child: ListView(padding: const EdgeInsets.all(12), children: [
                 WeekDots(store),
-                row('distance', '${km.toStringAsFixed(1)} km'),
-                row('change', before == 0 ? '–' : '${((km - before) / before * 100).round()} %'),
-                row('drunk', '${(ml / 1000).toStringAsFixed(2)} L'),
-                row('activeDays', '$active / ${now.weekday}'),
-                ListTile(
-                  title: Text('${context.t('shoe')} ${store.shoeName}'),
-                  subtitle: store.shoeName.isEmpty
-                      ? null
-                      : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          LinearProgressIndicator(value: store.shoeHealth, minHeight: 10),
-                          Text('${(store.shoeHealth * 100).round()} %'),
-                          if (store.shoeHealth < 0.15) Text('⚠️ ${context.t('replace')}'),
-                        ]),
-                  trailing: IconButton(icon: const Icon(Icons.add), onPressed: () => _newShoe(context)),
+                Row(children: [
+                  Expanded(child: StatCard(Icons.route, context.t('distance'), '${km.toStringAsFixed(1)} km', color)),
+                  Expanded(child: StatCard(Icons.trending_up, context.t('change'),
+                      before == 0 ? '–' : '${((km - before) / before * 100).round()} %', Colors.pinkAccent)),
+                ]),
+                Row(children: [
+                  Expanded(child: StatCard(Icons.water_drop, context.t('drunk'), '${(ml / 1000).toStringAsFixed(2)} L', Colors.lightBlueAccent)),
+                  Expanded(child: StatCard(Icons.bolt, context.t('activeDays'), '$active / ${now.weekday}', Colors.amber)),
+                ]),
+                FilledButton.icon(
+                  icon: const Icon(Icons.water_drop),
+                  label: const Text('+ 200 ml'),
+                  onPressed: () {
+                    _synth.waterDrop();
+                    store.addWater(200);
+                  },
+                ),
+                if (store.shoeName.isNotEmpty) ...[
+                  StatCard(Icons.directions_run, store.shoeName, '${(store.shoeHealth * 100).round()} %', Colors.greenAccent),
+                  LinearProgressIndicator(
+                    value: store.shoeHealth,
+                    minHeight: 14,
+                    borderRadius: BorderRadius.circular(8),
+                    color: store.shoeHealth < 0.15 ? Colors.red : Colors.greenAccent,
+                  ),
+                  if (store.shoeHealth < 0.15) Text('⚠️ ${context.t('replace')}'),
+                ],
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.add),
+                  label: Text(context.t('addShoe')),
+                  onPressed: () => _newShoe(context),
                 ),
                 Wrap(spacing: 8, children: [
                   OutlinedButton(onPressed: _export, child: Text(context.t('export'))),

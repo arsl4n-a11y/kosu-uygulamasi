@@ -4,11 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:latlong2/latlong.dart';
 import '../../core/audio/sound_synth.dart';
 import '../../core/audio/voice_coach.dart';
 import '../../core/data/store.dart';
 import '../report/report_screen.dart';
+import '../badges/badges_screen.dart';
+import '../../core/theme/stat_card.dart';
 import '../../core/l10n/strings.dart';
 import '../../core/theme/app_theme.dart';
 import '../../main.dart';
@@ -30,6 +34,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Timer? _count;
   int _left = 0, _km = 0, _nextWater = 20;
   DateTime _lastSlow = DateTime(2000);
+  LatLng? _here;
   bool _mapReady = false, _vehicle = false, _starting = false;
 
   @override
@@ -113,6 +118,40 @@ class _HomeScreenState extends State<HomeScreen> {
     _tracker.begin(context.t('app'));
   }
 
+  Future<void> _locate() async {
+    _mapReady = true;
+    if (!await Tracker.ready()) return;
+    final p = await Geolocator.getCurrentPosition();
+    if (!mounted) return;
+    setState(() => _here = LatLng(p.latitude, p.longitude));
+    _map.move(_here!, 16);
+  }
+
+  Future<void> _kindness() async {
+    final photo = await ImagePicker().pickImage(source: ImageSource.camera, maxWidth: 1600);
+    if (photo == null) return;
+    final dir = await getApplicationDocumentsDirectory();
+    await photo.saveTo('${dir.path}/kind_${DateTime.now().millisecondsSinceEpoch}.jpg');
+    if (!mounted) return;
+    final id = await showDialog<String>(
+      context: context,
+      builder: (c) => SimpleDialog(title: Text(context.t('ask')), children: [
+        for (final e in kindness.entries)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: Colors.primaries[e.key.length * 3], foregroundColor: Colors.white),
+              onPressed: () => Navigator.pop(c, e.key),
+              child: Text('${e.value} ${context.t(e.key)}'),
+            ),
+          ),
+      ]),
+    );
+    if (id == null) return;
+    await widget.store.addBadge(id);
+    _synth.badge();
+  }
+
   Future<void> _finish() async {
     if (!_tracker.active) return;
     _tracker.finish();
@@ -124,77 +163,16 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) _voice.say(_lang, 'stretch');
   }
 
-  Widget _stat(String label, String value, {double size = 30}) => Column(children: [
-        Text(value, style: TextStyle(fontSize: size, fontWeight: FontWeight.w900,
-            fontFeatures: const [FontFeature.tabularFigures()])),
-        Text(label, style: const TextStyle(fontSize: 13)),
-      ]);
-
   Widget _button(IconData icon, String key, VoidCallback onTap) => Expanded(
         child: Padding(
           padding: const EdgeInsets.all(6),
           child: FilledButton.icon(
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(76)),
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(72), elevation: 14,
+                shadowColor: Theme.of(context).colorScheme.primary),
             onPressed: () { _tap(); onTap(); },
             icon: Icon(icon, size: 30),
             label: Text(context.t(key), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
           ),
-        ),
-      );
-
-  void _settings() => showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        builder: (_) => ListenableBuilder(
-          listenable: widget.settings,
-          builder: (context, _) {
-            final s = widget.settings;
-            return SafeArea(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Wrap(spacing: 12, children: [
-                    for (final p in AppPalette.values.where((p) => p != AppPalette.gold))
-                      IconButton(
-                        iconSize: 44,
-                        icon: Icon(s.palette == p ? Icons.check_circle : Icons.circle, color: p.primary),
-                        onPressed: () => s.setPalette(p),
-                      ),
-                  ]),
-                  SwitchListTile(title: Text(context.t('sun')), value: s.sun, onChanged: s.setSun),
-                  SwitchListTile(title: Text(context.t('countdown')), value: s.countdown, onChanged: s.setCountdown),
-                  DropdownButton<String>(
-                    isExpanded: true,
-                    value: s.language,
-                    items: [
-                      DropdownMenuItem(value: '', child: Text(context.t('system'))),
-                      for (final e in languageNames.entries)
-                        DropdownMenuItem(value: e.key, child: Text(e.value)),
-                    ],
-                    onChanged: (v) => s.setLanguage(v!),
-                  ),
-                  Wrap(spacing: 8, children: [
-                    for (final e in {
-                      'drop': _synth.waterDrop,
-                      'badge': _synth.badge,
-                      'shutter': _synth.shutter,
-                    }.entries)
-                      OutlinedButton(onPressed: e.value, child: Text(context.t(e.key))),
-                    OutlinedButton(
-                      onPressed: () async {
-                        final lang = Localizations.localeOf(context).languageCode;
-                        if (!await _voice.say(lang, 'water') && mounted) {
-                          Navigator.of(context).pop();
-                          _snack('noVoice');
-                        }
-                      },
-                      child: const Icon(Icons.record_voice_over),
-                    ),
-                  ]),
-                ]),
-              ),
-            );
-          },
         ),
       );
 
@@ -204,16 +182,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final colors = Theme.of(context).colorScheme;
     final km = t.meters / 1000;
     final pace = km < 0.05 ? 0 : (t.moving.inSeconds / km).round();
-    final from = t.current, home = t.start;
+    final from = t.current ?? _here, home = t.start;
     return Scaffold(
-      appBar: AppBar(title: Text(context.t('app')), actions: [
-        IconButton(
-          icon: const Icon(Icons.bar_chart),
-          onPressed: () => Navigator.push(context,
-              MaterialPageRoute<void>(builder: (_) => ReportScreen(widget.store))),
-        ),
-        IconButton(icon: const Icon(Icons.tune), onPressed: _settings),
-      ]),
+      appBar: AppBar(title: Text(context.t('app'))),
       body: SafeArea(
         child: Stack(children: [
           Column(children: [
@@ -226,7 +197,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   options: MapOptions(
                     initialCenter: const LatLng(20, 0),
                     initialZoom: 2,
-                    onMapReady: () => _mapReady = true,
+                    onMapReady: _locate,
                   ),
                   children: [
                     TileLayer(
@@ -241,8 +212,15 @@ class _HomeScreenState extends State<HomeScreen> {
                       if (home != null) Marker(point: home, child: const Icon(Icons.home, color: Colors.black, size: 30)),
                       if (from != null) Marker(point: from, child: Icon(Icons.my_location, color: Colors.blue.shade900, size: 28)),
                     ]),
-                    const SimpleAttributionWidget(source: Text('OpenStreetMap contributors')),
+                    const Align(
+                      alignment: Alignment.bottomLeft,
+                      child: Text('© OpenStreetMap contributors', style: TextStyle(fontSize: 9, color: Colors.black87)),
+                    ),
                   ],
+                ),
+                Positioned(
+                  right: 12, bottom: 12,
+                  child: FloatingActionButton(onPressed: _kindness, child: const Text('🐾', style: TextStyle(fontSize: 28))),
                 ),
                 // compass back to the start point
                 if (t.active && from != null && home != null)
@@ -263,10 +241,11 @@ class _HomeScreenState extends State<HomeScreen> {
               color: widget.settings.sun ? Colors.white : navyCard,
               child: Column(children: [
                 if (t.autoPaused) Text(context.t('autoPaused'), style: TextStyle(color: colors.primary)),
-                _stat(context.t('distance'), '${km.toStringAsFixed(2)} km', size: 58),
-                Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-                  _stat('⏱', t.moving.toString().split('.').first),
-                  _stat('${context.t('pace')} /km', pace == 0 ? '–' : '${pace ~/ 60}:${(pace % 60).toString().padLeft(2, '0')}'),
+                StatCard(Icons.route, context.t('distance'), '${km.toStringAsFixed(2)} km', colors.primary, size: 44),
+                Row(children: [
+                  Expanded(child: StatCard(Icons.timer, '⏱', t.moving.toString().split('.').first, Colors.pinkAccent)),
+                  Expanded(child: StatCard(Icons.speed, '${context.t('pace')} /km',
+                      pace == 0 ? '–' : '${pace ~/ 60}:${(pace % 60).toString().padLeft(2, '0')}', Colors.amber)),
                 ]),
                 const SizedBox(height: 8),
                 Row(children: [

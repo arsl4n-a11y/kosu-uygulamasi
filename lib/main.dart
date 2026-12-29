@@ -4,14 +4,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'core/data/store.dart';
 import 'core/l10n/strings.dart';
 import 'core/theme/app_theme.dart';
-import 'features/home/home_screen.dart';
+import 'features/shell.dart';
 
 class Settings extends ChangeNotifier {
   Settings(this._prefs);
   final SharedPreferences _prefs;
 
   AppPalette get palette => AppPalette.values.byName(_prefs.getString('palette') ?? 'emerald');
-  bool get sun => _prefs.getBool('sun') ?? false;
+  bool get sun => _prefs.getBool('sun_v2') ?? false;
   bool get countdown => _prefs.getBool('countdown') ?? true;
   // '' = follow phone; also covers a saved language that was removed
   String get language {
@@ -21,7 +21,7 @@ class Settings extends ChangeNotifier {
   Future<void> setCountdown(bool v) => _save(_prefs.setBool('countdown', v));
 
   Future<void> setPalette(AppPalette v) => _save(_prefs.setString('palette', v.name));
-  Future<void> setSun(bool v) => _save(_prefs.setBool('sun', v));
+  Future<void> setSun(bool v) => _save(_prefs.setBool('sun_v2', v));
   Future<void> setLanguage(String v) => _save(_prefs.setString('language', v));
 
   Future<void> _save(Future<bool> write) async {
@@ -43,7 +43,7 @@ Future<void> main() async {
       locale: settings.language.isEmpty ? null : Locale(settings.language),
       supportedLocales: supportedLocales,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: HomeScreen(settings: settings, store: store),
+      home: Shell(settings, store),
     ),
   ));
 }
