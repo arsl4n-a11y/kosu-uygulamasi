@@ -17,11 +17,17 @@ enum AppPalette {
   final Color primary;
 }
 
-ThemeData buildTheme(AppPalette p, {bool sun = false}) {
+ThemeData buildTheme(AppPalette p, {bool sun = false, int style = 0}) {
+  if (!sun && style == 1) {
+    return ThemeData(
+      useMaterial3: true,
+      colorScheme: ColorScheme.light(primary: Color.lerp(p.primary, Colors.black, 0.4)!, surface: const Color(0xFFFFF8EE)),
+    );
+  }
   final scheme = sun
       ? const ColorScheme.light(primary: Colors.black, surface: Colors.white)
       : ColorScheme.dark(primary: p.primary, onPrimary: navy, surface: navy);
-  return ThemeData(useMaterial3: true, colorScheme: scheme);
+  return ThemeData(useMaterial3: true, colorScheme: scheme, fontFamily: style == 2 ? 'monospace' : null);
 }
 
 /// Route line colour by speed (km/h), used by the map module.

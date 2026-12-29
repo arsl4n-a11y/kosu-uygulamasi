@@ -6,6 +6,7 @@ class StatCard extends StatelessWidget {
   final String label, value;
   final Color color;
   final double size;
+  static int style = 0; // 0 glass, 1 pastel, 2 retro
 
   @override
   Widget build(BuildContext context) {
@@ -16,10 +17,18 @@ class StatCard extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       width: double.infinity,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: LinearGradient(colors: [Color.alphaBlend(color.withOpacity(0.28), base), base]),
-        border: Border.all(color: color.withOpacity(0.6)),
-        boxShadow: [BoxShadow(color: color.withOpacity(0.25), blurRadius: 14)],
+        borderRadius: BorderRadius.circular(style == 2 ? 0 : 22),
+        gradient: LinearGradient(colors: style == 1
+            ? [Colors.white, Colors.white]
+            : [color.withOpacity(0.3), base.withOpacity(0.55)]),
+        border: Border.all(color: color.withOpacity(0.6), width: style == 2 ? 4 : 1),
+        boxShadow: [
+          BoxShadow(
+            color: style == 1 ? Colors.black12 : color.withOpacity(0.25),
+            blurRadius: style == 2 ? 0 : 14,
+            offset: style == 2 ? const Offset(4, 4) : Offset.zero,
+          ),
+        ],
       ),
       child: Column(children: [
         Icon(icon, color: dark ? color : Colors.black),

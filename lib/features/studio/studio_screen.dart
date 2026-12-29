@@ -1,7 +1,9 @@
+import 'dart:io';
 import 'dart:math';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../core/data/store.dart';
@@ -37,6 +39,14 @@ class _StudioScreenState extends State<StudioScreen> {
   bool _anonymous = false;
   AppPalette _color = AppPalette.emerald;
 
+  String? _photo;
+  Color _text = Colors.white;
+
+  Future<void> _pick(ImageSource source) async {
+    final x = await ImagePicker().pickImage(source: source, maxWidth: 1600);
+    if (x != null && mounted) setState(() => _photo = x.path);
+  }
+
   Future<void> _share() async {
     final box = _key.currentContext!.findRenderObject() as RenderRepaintBoundary;
     final image = await box.toImage(pixelRatio: 1080 / box.size.width);
@@ -57,8 +67,8 @@ class _StudioScreenState extends State<StudioScreen> {
     final km = runs.fold(0.0, (a, r) => a + r.meters) / 1000;
     final time = Duration(seconds: runs.fold(0, (a, r) => a + r.seconds));
     final joy = store.joy(now);
-    const big = TextStyle(fontSize: 64, fontWeight: FontWeight.w900, color: Colors.white);
-    const small = TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white);
+    final big = TextStyle(fontSize: 64, fontWeight: FontWeight.w900, color: _text);
+    final small = TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: _text);
     return Scaffold(
       appBar: AppBar(title: Text(context.t('share'))),
       body: SafeArea(
@@ -75,7 +85,8 @@ class _StudioScreenState extends State<StudioScreen> {
                       height: 640,
                       padding: const EdgeInsets.all(28),
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
+                        image: _photo == null ? null : DecorationImage(image: FileImage(File(_photo!)), fit: BoxFit.cover),
+                        gradient: _photo != null ? null : LinearGradient(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                           colors: [navy, Color.alphaBlend(_color.primary.withOpacity(0.55), navy)],
@@ -105,6 +116,13 @@ class _StudioScreenState extends State<StudioScreen> {
               ),
             ),
           ),
+          Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
+            Text(context.t('myPhoto')),
+            IconButton(icon: const Icon(Icons.photo), onPressed: () => _pick(ImageSource.gallery)),
+            IconButton(icon: const Icon(Icons.camera_alt), onPressed: () => _pick(ImageSource.camera)),
+            for (final c in [Colors.white, Colors.black, _color.primary])
+              IconButton(icon: Icon(Icons.format_color_text, color: c), onPressed: () => setState(() => _text = c)),
+          ]),
           SwitchListTile(
             title: Text(context.t('anon')),
             value: _anonymous,

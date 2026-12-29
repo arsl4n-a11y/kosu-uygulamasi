@@ -19,24 +19,39 @@ class WeekDots extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
-    final names = MaterialLocalizations.of(context).narrowWeekdays; // Sunday first
-    return Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-      Text('🔥 ${streak(store.runs, now)}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-      for (var i = 0; i < 7; i++)
-        Builder(builder: (_) {
-          final day = daysAgo(now, now.weekday - 1 - i);
-          final state = day.isAfter(now) ? DayState.none : dayState(store.runs, day);
-          return CircleAvatar(
-            radius: 15,
-            backgroundColor: switch (state) {
-              DayState.ran => Colors.green,
-              DayState.rest => Colors.blue,
-              DayState.none => Colors.grey.withOpacity(0.3),
-            },
-            child: Text(names[(i + 1) % 7]),
-          );
-        }),
-    ]);
+    final count = streak(store.runs, now);
+    final color = Theme.of(context).colorScheme.primary;
+    return Container(
+      margin: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        color: color.withOpacity(0.1),
+        boxShadow: [BoxShadow(color: color.withOpacity(0.15), blurRadius: 8 + count.clamp(0, 30).toDouble())],
+      ),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+        Text('⚡$count', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: color)),
+        for (var i = 0; i < 7; i++)
+          Builder(builder: (_) {
+            final day = daysAgo(now, now.weekday - 1 - i);
+            final state = day.isAfter(now) ? DayState.none : dayState(store.runs, day);
+            final bar = switch (state) {
+              DayState.ran => color,
+              DayState.rest => Colors.blueAccent,
+              DayState.none => Colors.grey.withOpacity(0.35),
+            };
+            return Container(
+              width: 14,
+              height: switch (state) { DayState.ran => 52, DayState.rest => 32, DayState.none => 14 },
+              decoration: BoxDecoration(
+                color: bar,
+                borderRadius: BorderRadius.circular(8),
+                boxShadow: [if (state != DayState.none) BoxShadow(color: bar, blurRadius: 10)],
+              ),
+            );
+          }),
+      ]),
+    );
   }
 }
 
@@ -126,6 +141,7 @@ class ReportScreen extends StatelessWidget {
             final color = Theme.of(context).colorScheme.primary;
             return SafeArea(
               child: ListView(padding: const EdgeInsets.all(12), children: [
+                WeekDots(store),
                 Center(
                   child: SizedBox(
                     width: 150,
@@ -144,7 +160,6 @@ class ReportScreen extends StatelessWidget {
                   label: Text(context.t('share')),
                   onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => StudioScreen(store))),
                 ),
-                WeekDots(store),
                 Row(children: [
                   Expanded(child: StatCard(Icons.route, context.t('distance'), '${km.toStringAsFixed(1)} km', color)),
                   Expanded(child: StatCard(Icons.trending_up, context.t('change'),

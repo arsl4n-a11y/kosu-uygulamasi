@@ -39,6 +39,15 @@ class SettingsScreen extends StatelessWidget {
               ]),
               SwitchListTile(title: Text('☀️ ${context.t('sun')}'), value: settings.sun, onChanged: settings.setSun),
               SwitchListTile(title: Text('⏱ ${context.t('countdown')}'), value: settings.countdown, onChanged: settings.setCountdown),
+              Text(context.t('style')),
+              Wrap(spacing: 8, children: [
+                for (final e in const ['🌌 Glass', '☁️ Pastel', '👾 Arcade'].asMap().entries)
+                  ChoiceChip(
+                    label: Text(e.value),
+                    selected: settings.style == e.key,
+                    onSelected: (_) => settings.setStyle(e.key),
+                  ),
+              ]),
               Text('🌍 ${context.t('language')}'),
               Wrap(spacing: 8, children: [
                 for (final e in {'': context.t('system'), ...languageNames}.entries)

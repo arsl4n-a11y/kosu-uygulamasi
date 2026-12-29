@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../core/audio/sound_synth.dart';
 import '../../core/data/store.dart';
 import '../../core/l10n/strings.dart';
+import 'gallery_screen.dart';
+import 'milestones.dart';
 
 const kindness = {'cat': '🐾', 'bird': '🕊️', 'tree': '🌱', 'smile': '😄'};
 const secrets = {'dawn': '🌅', 'owl': '🌙', 'fairy': '💧', 'worn': '👟'};
@@ -17,7 +19,13 @@ class BadgesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(context.t('badge'))),
+        appBar: AppBar(title: Text(context.t('badge')), actions: [
+          TextButton.icon(
+            icon: const Icon(Icons.photo_library),
+            label: Text(context.t('memories')),
+            onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const GalleryScreen())),
+          ),
+        ]),
         body: ListenableBuilder(
           listenable: store,
           builder: (context, _) => GridView.count(
@@ -48,6 +56,15 @@ class BadgesScreen extends StatelessWidget {
                     ),
                   );
                 }),
+              for (final b in milestones(store))
+                Card(
+                  color: b.open ? Theme.of(context).colorScheme.primary.withOpacity(0.25) : null,
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Text(b.open ? b.emoji : '🔒', style: const TextStyle(fontSize: 40)),
+                    Text(b.secret && !b.open ? '???' : b.label, style: const TextStyle(fontWeight: FontWeight.w800)),
+                    if (b.secret && !b.open) Text('${b.emoji} …'),
+                  ]),
+                ),
             ],
           ),
         ),

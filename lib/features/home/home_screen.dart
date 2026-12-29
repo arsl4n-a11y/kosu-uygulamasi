@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -132,7 +133,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final photo = await ImagePicker().pickImage(source: ImageSource.camera, maxWidth: 1600);
     if (photo == null) return;
     final dir = await getApplicationDocumentsDirectory();
-    await photo.saveTo('${dir.path}/kind_${DateTime.now().millisecondsSinceEpoch}.jpg');
+    final stamp = DateTime.now().millisecondsSinceEpoch;
+    final path = '${dir.path}/kind_$stamp.jpg';
+    await photo.saveTo(path);
     if (!mounted) return;
     final id = await showDialog<String>(
       context: context,
@@ -149,6 +152,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ]),
     );
     if (id == null) return;
+    await File(path).rename('${dir.path}/kind_${id}_$stamp.jpg');
     await widget.store.addBadge(id);
     _synth.badge();
   }
@@ -266,7 +270,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             Container(
               padding: const EdgeInsets.all(14),
-              color: widget.settings.sun ? Colors.white : navyCard,
+              color: colors.surface,
               child: Column(children: [
                 if (t.autoPaused) Text(context.t('autoPaused'), style: TextStyle(color: colors.primary)),
                 StatCard(Icons.route, context.t('distance'), '${km.toStringAsFixed(2)} km', colors.primary, size: 44),

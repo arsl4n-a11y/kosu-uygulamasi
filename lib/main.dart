@@ -5,6 +5,8 @@ import 'core/data/store.dart';
 import 'core/l10n/strings.dart';
 import 'core/theme/app_theme.dart';
 import 'features/shell.dart';
+import 'features/splash.dart';
+import 'core/theme/stat_card.dart';
 
 class Settings extends ChangeNotifier {
   Settings(this._prefs);
@@ -18,6 +20,8 @@ class Settings extends ChangeNotifier {
     final v = _prefs.getString('language') ?? '';
     return languageNames.containsKey(v) ? v : '';
   }
+  int get style => _prefs.getInt('style') ?? 0;
+  Future<void> setStyle(int v) => _save(_prefs.setInt('style', v));
   int get map => _prefs.getInt('map') ?? 0;
   Future<void> setMap(int v) => _save(_prefs.setInt('map', v));
   Future<void> setCountdown(bool v) => _save(_prefs.setBool('countdown', v));
@@ -41,11 +45,11 @@ Future<void> main() async {
     listenable: settings,
     builder: (_, __) => MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(settings.palette, sun: settings.sun),
+      theme: buildTheme(settings.palette, sun: settings.sun, style: StatCard.style = settings.style),
       locale: settings.language.isEmpty ? null : Locale(settings.language),
       supportedLocales: supportedLocales,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: Shell(settings, store),
+      home: Splash(child: Shell(settings, store)),
     ),
   ));
 }
