@@ -36,7 +36,7 @@ jobs:
       - name: Add dependencies
         run: |
           flutter pub add flutter_localizations --sdk=flutter
-          flutter pub add shared_preferences audioplayers flutter_tts geolocator flutter_map latlong2 path_provider share_plus file_selector image_picker
+          flutter pub add shared_preferences audioplayers flutter_tts geolocator flutter_map latlong2 path_provider share_plus file_selector image_picker gal
 
       - name: Add Android permissions
         run: |
